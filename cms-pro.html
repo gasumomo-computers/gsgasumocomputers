@@ -1,0 +1,1147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>CMS Pro — Computer Management System</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{
+  --bg:#0b0f1a;--surface:#111827;--surface2:#1a2235;--surface3:#222d42;
+  --border:#1e2d47;--border2:#253450;
+  --text:#f0f4ff;--text2:#94a3b8;--text3:#4e6080;
+  --cyan:#22d3ee;--cyan2:#0891b2;--cyan-dim:#0e3a4a;
+  --green:#34d399;--green-dim:#063f2a;
+  --red:#f87171;--red-dim:#3d1010;
+  --amber:#fbbf24;--amber-dim:#3d2a02;
+  --purple:#a78bfa;--purple-dim:#2e1a5e;
+  --blue:#60a5fa;--blue-dim:#0f2447;
+  --radius:10px;--radius-lg:14px;--radius-xl:18px;
+  --shadow:0 4px 24px rgba(0,0,0,.4);
+  --transition:.18s cubic-bezier(.4,0,.2,1);
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-font-smoothing:antialiased;}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;font-size:14px;}
+::-webkit-scrollbar{width:5px;height:5px;}
+::-webkit-scrollbar-track{background:var(--surface);}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:99px;}
+.mono{font-family:'DM Mono',monospace !important;}
+
+/* ── LAYOUT ── */
+#app{display:flex;min-height:100vh;}
+#sidebar{width:220px;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0;position:sticky;top:0;height:100vh;}
+#main{flex:1;display:flex;flex-direction:column;overflow:hidden;}
+#topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:12px 24px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10;}
+#content{flex:1;padding:28px 28px;overflow-y:auto;}
+
+/* ── SIDEBAR ── */
+.sidebar-logo{padding:18px 16px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;}
+.logo-icon{width:34px;height:34px;background:linear-gradient(135deg,var(--cyan-dim),var(--cyan2));border:1px solid var(--cyan2);border-radius:10px;display:flex;align-items:center;justify-content:center;}
+.logo-icon svg{width:16px;height:16px;stroke:var(--cyan);fill:none;}
+.logo-text{font-size:14px;font-weight:800;letter-spacing:.5px;}
+.logo-text span{color:var(--cyan);}
+.logo-ver{font-size:10px;color:var(--text3);font-weight:500;}
+.nav{flex:1;padding:12px 8px;display:flex;flex-direction:column;gap:2px;overflow-y:auto;}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:var(--radius);cursor:pointer;color:var(--text2);font-weight:600;font-size:13px;border:1px solid transparent;transition:var(--transition);user-select:none;}
+.nav-item svg{width:15px;height:15px;flex-shrink:0;stroke:currentColor;fill:none;}
+.nav-item:hover{color:var(--text);background:var(--surface2);}
+.nav-item.active{color:var(--cyan);background:var(--cyan-dim);border-color:rgba(34,211,238,.15);}
+.nav-arrow{margin-left:auto;width:12px;height:12px;}
+.nav-section{font-size:10px;color:var(--text3);font-weight:700;letter-spacing:1.2px;padding:12px 11px 5px;text-transform:uppercase;}
+.sidebar-user{padding:12px 8px;border-top:1px solid var(--border);}
+.user-card{background:var(--surface2);border-radius:var(--radius);padding:10px 11px;display:flex;align-items:center;gap:9px;margin-bottom:6px;}
+.user-avatar{width:32px;height:32px;border-radius:99px;background:linear-gradient(135deg,#22d3ee,#3b82f6);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;color:#fff;flex-shrink:0;}
+.user-name{font-size:12px;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.user-role{font-size:10px;color:var(--text3);}
+.btn-logout{width:100%;display:flex;align-items:center;gap:8px;padding:8px 11px;border-radius:var(--radius);border:none;background:none;color:var(--text3);font-family:'Syne',sans-serif;font-size:13px;font-weight:600;cursor:pointer;transition:var(--transition);}
+.btn-logout:hover{color:var(--red);background:var(--red-dim);}
+.btn-logout svg{width:14px;height:14px;stroke:currentColor;fill:none;}
+
+/* ── TOPBAR ── */
+.breadcrumb{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text3);}
+.breadcrumb span.page{color:var(--text);font-weight:700;text-transform:capitalize;}
+.breadcrumb svg{width:12px;height:12px;stroke:var(--text3);fill:none;}
+.topbar-right{display:flex;align-items:center;gap:12px;}
+.topbar-date{font-size:11px;color:var(--text3);}
+.topbar-user{display:flex;align-items:center;gap:7px;background:var(--surface2);border:1px solid var(--border);border-radius:99px;padding:5px 12px 5px 6px;}
+.topbar-user .user-avatar{width:22px;height:22px;font-size:9px;}
+.topbar-user span{font-size:12px;font-weight:700;color:var(--text);}
+
+/* ── BUTTONS ── */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:var(--radius);font-family:'Syne',sans-serif;font-size:13px;font-weight:700;cursor:pointer;border:none;transition:var(--transition);}
+.btn svg{width:14px;height:14px;stroke:currentColor;fill:none;}
+.btn-primary{background:var(--cyan2);color:#fff;}
+.btn-primary:hover{background:#0ea5c9;}
+.btn-secondary{background:var(--surface3);color:var(--text2);border:1px solid var(--border);}
+.btn-secondary:hover{color:var(--text);background:var(--surface2);}
+.btn-danger{background:var(--red-dim);color:var(--red);border:1px solid rgba(248,113,113,.2);}
+.btn-danger:hover{background:#5b1a1a;color:#fca5a5;}
+.btn-success{background:var(--green-dim);color:var(--green);border:1px solid rgba(52,211,153,.2);}
+.btn-success:hover{background:#0a4a32;color:#6ee7b7;}
+.btn-icon{width:30px;height:30px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;border:none;cursor:pointer;transition:var(--transition);background:none;}
+.btn-icon svg{width:14px;height:14px;stroke:var(--text3);fill:none;}
+.btn-icon:hover{background:var(--surface3);}
+.btn-icon.edit:hover svg{stroke:var(--amber);}
+.btn-icon.delete:hover svg{stroke:var(--red);}
+.btn-icon.view:hover svg{stroke:var(--cyan);}
+
+/* ── INPUTS ── */
+.form-group{margin-bottom:14px;}
+.form-group label{display:block;font-size:10px;font-weight:700;color:var(--text3);letter-spacing:1px;text-transform:uppercase;margin-bottom:5px;}
+input,select,textarea{width:100%;background:var(--surface2);border:1px solid var(--border2);border-radius:var(--radius);padding:9px 12px;color:var(--text);font-family:'Syne',sans-serif;font-size:13px;outline:none;transition:var(--transition);}
+input::placeholder,textarea::placeholder{color:var(--text3);}
+input:focus,select:focus,textarea:focus{border-color:var(--cyan2);box-shadow:0 0 0 3px rgba(8,145,178,.12);}
+select option{background:var(--surface2);}
+textarea{resize:vertical;min-height:72px;}
+.input-icon{position:relative;}
+.input-icon svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:15px;height:15px;stroke:var(--text3);fill:none;pointer-events:none;}
+.input-icon input{padding-left:34px;}
+.input-icon .eye-toggle{position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:var(--text3);}
+.input-icon .eye-toggle svg{position:static;transform:none;}
+.error-msg{color:var(--red);font-size:11px;margin-top:4px;}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.form-grid .span2{grid-column:1/-1;}
+
+/* ── CARDS ── */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:20px;box-shadow:var(--shadow);}
+.page-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:22px;}
+.page-title{font-size:22px;font-weight:800;color:var(--text);}
+.page-sub{font-size:12px;color:var(--text3);margin-top:3px;}
+
+/* ── STAT CARDS ── */
+.stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px;}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:18px;position:relative;overflow:hidden;}
+.stat-card::before{content:'';position:absolute;top:0;right:0;width:80px;height:80px;border-radius:0 var(--radius-lg) 0 80px;opacity:.06;}
+.stat-card.cyan::before{background:var(--cyan);}
+.stat-card.green::before{background:var(--green);}
+.stat-card.red::before{background:var(--red);}
+.stat-card.purple::before{background:var(--purple);}
+.stat-card.amber::before{background:var(--amber);}
+.stat-icon{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;margin-bottom:14px;}
+.stat-icon svg{width:18px;height:18px;stroke:currentColor;fill:none;}
+.stat-card.cyan .stat-icon{background:var(--cyan-dim);color:var(--cyan);}
+.stat-card.green .stat-icon{background:var(--green-dim);color:var(--green);}
+.stat-card.red .stat-icon{background:var(--red-dim);color:var(--red);}
+.stat-card.purple .stat-icon{background:var(--purple-dim);color:var(--purple);}
+.stat-card.amber .stat-icon{background:var(--amber-dim);color:var(--amber);}
+.stat-val{font-size:30px;font-weight:800;line-height:1;}
+.stat-label{font-size:12px;color:var(--text2);margin-top:4px;font-weight:600;}
+.stat-sub{font-size:11px;color:var(--text3);margin-top:3px;}
+
+/* ── BADGES ── */
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;padding:3px 9px;border-radius:99px;}
+.badge::before{content:'';width:6px;height:6px;border-radius:99px;flex-shrink:0;}
+.badge.available{background:var(--green-dim);color:var(--green);}
+.badge.available::before{background:var(--green);}
+.badge.in_use{background:var(--blue-dim);color:var(--blue);}
+.badge.in_use::before{background:var(--blue);}
+.badge.faulty{background:var(--red-dim);color:var(--red);}
+.badge.faulty::before{background:var(--red);}
+.badge.maintenance{background:var(--amber-dim);color:var(--amber);}
+.badge.maintenance::before{background:var(--amber);}
+.badge.admin{background:var(--purple-dim);color:var(--purple);}
+.badge.staff{background:var(--blue-dim);color:var(--blue);}
+.badge.active{background:var(--green-dim);color:var(--green);}
+.badge.inactive{background:var(--surface3);color:var(--text3);}
+.badge.completed{background:var(--green-dim);color:var(--green);}
+.badge.ongoing{background:var(--amber-dim);color:var(--amber);}
+
+/* ── TABLE ── */
+.table-wrap{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;box-shadow:var(--shadow);}
+.table-toolbar{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.table-toolbar .spacer{flex:1;}
+table{width:100%;border-collapse:collapse;}
+thead{background:var(--surface2);}
+thead th{text-align:left;font-size:10px;font-weight:700;color:var(--text3);letter-spacing:1px;text-transform:uppercase;padding:11px 16px;white-space:nowrap;}
+tbody tr{border-top:1px solid var(--border);transition:var(--transition);}
+tbody tr:hover{background:var(--surface2);}
+tbody td{padding:11px 16px;font-size:13px;color:var(--text2);}
+tbody td.bold{color:var(--text);font-weight:700;}
+.empty-state{text-align:center;padding:60px 20px;color:var(--text3);}
+.empty-state svg{width:40px;height:40px;stroke:var(--border2);fill:none;margin:0 auto 12px;display:block;}
+.empty-state p{font-size:14px;font-weight:600;}
+
+/* ── SEARCH ── */
+.search-box{position:relative;flex:1;min-width:200px;max-width:320px;}
+.search-box svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:14px;height:14px;stroke:var(--text3);fill:none;}
+.search-box input{padding-left:32px;background:var(--surface2);border-color:var(--border);}
+.filter-select{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:8px 12px;color:var(--text2);font-family:'Syne',sans-serif;font-size:13px;font-weight:600;outline:none;cursor:pointer;}
+.filter-select:focus{border-color:var(--cyan2);}
+
+/* ── MODAL ── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);backdrop-filter:blur(4px);z-index:100;display:flex;align-items:center;justify-content:center;padding:16px;}
+.modal{background:var(--surface);border:1px solid var(--border2);border-radius:var(--radius-xl);box-shadow:0 24px 80px rgba(0,0,0,.6);width:100%;max-height:90vh;display:flex;flex-direction:column;}
+.modal.sm{max-width:440px;}
+.modal.md{max-width:580px;}
+.modal.lg{max-width:760px;}
+.modal-header{padding:18px 22px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
+.modal-title{font-size:15px;font-weight:800;color:var(--text);}
+.modal-close{width:28px;height:28px;border-radius:8px;border:none;background:var(--surface2);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:var(--transition);}
+.modal-close:hover{background:var(--red-dim);}
+.modal-close svg{width:14px;height:14px;stroke:var(--text2);fill:none;}
+.modal-body{padding:20px 22px;overflow-y:auto;flex:1;}
+.modal-footer{padding:14px 22px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px;flex-shrink:0;}
+
+/* ── CONFIRM ── */
+.confirm-icon{width:48px;height:48px;border-radius:99px;background:var(--red-dim);display:flex;align-items:center;justify-content:center;margin:0 auto 14px;}
+.confirm-icon svg{width:22px;height:22px;stroke:var(--red);fill:none;}
+
+/* ── TOAST ── */
+#toast-container{position:fixed;top:16px;right:16px;z-index:200;display:flex;flex-direction:column;gap:8px;pointer-events:none;}
+.toast{display:flex;align-items:center;gap:9px;padding:11px 16px;border-radius:var(--radius);font-size:13px;font-weight:600;animation:toastIn .3s ease;pointer-events:all;min-width:220px;}
+.toast svg{width:15px;height:15px;stroke:currentColor;fill:none;flex-shrink:0;}
+.toast.success{background:#0a4a32;border:1px solid rgba(52,211,153,.3);color:var(--green);}
+.toast.error{background:var(--red-dim);border:1px solid rgba(248,113,113,.3);color:var(--red);}
+.toast.info{background:var(--cyan-dim);border:1px solid rgba(34,211,238,.3);color:var(--cyan);}
+@keyframes toastIn{from{opacity:0;transform:translateX(20px);}to{opacity:1;transform:translateX(0);}}
+
+/* ── LOGIN ── */
+#login-screen{min-height:100vh;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px;}
+.login-card{width:100%;max-width:400px;}
+.login-logo{text-align:center;margin-bottom:28px;}
+.login-logo-icon{width:68px;height:68px;background:linear-gradient(135deg,var(--cyan-dim),var(--surface2));border:1px solid var(--cyan-dim);border-radius:18px;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;}
+.login-logo-icon svg{width:30px;height:30px;stroke:var(--cyan);fill:none;}
+.login-title{font-size:28px;font-weight:800;letter-spacing:-0.5px;}
+.login-title span{color:var(--cyan);}
+.login-sub{font-size:12px;color:var(--text3);margin-top:4px;}
+.login-box{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-xl);padding:28px;box-shadow:0 24px 60px rgba(0,0,0,.4);}
+.login-box h2{font-size:17px;font-weight:800;margin-bottom:20px;}
+.login-error{display:flex;align-items:center;gap:8px;background:var(--red-dim);border:1px solid rgba(248,113,113,.2);color:var(--red);padding:10px 14px;border-radius:var(--radius);font-size:12px;font-weight:600;margin-bottom:14px;}
+.login-error svg{width:14px;height:14px;stroke:currentColor;fill:none;flex-shrink:0;}
+.login-btn{width:100%;padding:12px;border-radius:var(--radius);border:none;background:var(--cyan2);color:#fff;font-family:'Syne',sans-serif;font-size:14px;font-weight:800;cursor:pointer;margin-top:18px;transition:var(--transition);}
+.login-btn:hover:not(:disabled){background:#0ea5c9;}
+.login-btn:disabled{opacity:.5;cursor:not-allowed;}
+.demo-creds{margin-top:18px;padding-top:16px;border-top:1px solid var(--border);}
+.demo-creds p{font-size:11px;color:var(--text3);text-align:center;margin-bottom:8px;font-weight:600;letter-spacing:.5px;}
+.demo-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.demo-item{background:var(--surface2);border-radius:var(--radius);padding:9px;text-align:center;}
+.demo-item .demo-role{font-size:11px;font-weight:700;color:var(--cyan);}
+.demo-item .demo-cred{font-size:11px;color:var(--text3);font-family:'DM Mono',monospace;margin-top:2px;}
+
+/* ── DASHBOARD ── */
+.dash-grid{display:grid;grid-template-columns:1fr 2fr;gap:16px;}
+.bar-list{display:flex;flex-direction:column;gap:12px;}
+.bar-item{}
+.bar-meta{display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px;}
+.bar-meta .bar-label{color:var(--text2);font-weight:600;}
+.bar-meta .bar-count{color:var(--text);font-weight:800;}
+.bar-track{height:6px;background:var(--surface3);border-radius:99px;overflow:hidden;}
+.bar-fill{height:100%;border-radius:99px;transition:width .6s cubic-bezier(.4,0,.2,1);}
+.bar-fill.available{background:var(--green);}
+.bar-fill.in_use{background:var(--blue);}
+.bar-fill.faulty{background:var(--red);}
+.bar-fill.maintenance{background:var(--amber);}
+.activity-list{display:flex;flex-direction:column;gap:0;}
+.activity-item{display:flex;align-items:flex-start;gap:10px;padding:9px 0;border-bottom:1px solid var(--border);}
+.activity-item:last-child{border-bottom:none;}
+.activity-dot{width:28px;height:28px;border-radius:99px;background:var(--surface2);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.activity-dot svg{width:11px;height:11px;stroke:var(--cyan);fill:none;}
+.activity-info{flex:1;min-width:0;}
+.activity-info .a-user{font-size:12px;font-weight:700;color:var(--text);}
+.activity-info .a-action{display:inline;background:var(--surface3);color:var(--text3);padding:1px 6px;border-radius:4px;font-size:11px;font-family:'DM Mono',monospace;margin:0 4px;}
+.activity-info .a-detail{font-size:11px;color:var(--text3);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.activity-time{font-size:11px;color:var(--text3);white-space:nowrap;flex-shrink:0;}
+.alert-section{background:rgba(248,113,113,.05);border:1px solid rgba(248,113,113,.2);border-radius:var(--radius-lg);padding:16px;margin-top:16px;}
+.alert-section-title{font-size:12px;font-weight:800;color:var(--red);display:flex;align-items:center;gap:6px;margin-bottom:12px;}
+.alert-section-title svg{width:14px;height:14px;stroke:currentColor;fill:none;}
+.alert-chips{display:flex;flex-wrap:wrap;gap:8px;}
+.alert-chip{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:8px 12px;display:flex;align-items:center;gap:8px;}
+.alert-chip .chip-bar{width:3px;height:32px;border-radius:99px;flex-shrink:0;}
+.alert-chip .chip-bar.faulty{background:var(--red);}
+.alert-chip .chip-bar.maintenance{background:var(--amber);}
+.alert-chip .chip-id{font-size:12px;font-weight:800;color:var(--text);font-family:'DM Mono',monospace;}
+.alert-chip .chip-model{font-size:11px;color:var(--text3);}
+
+/* ── USER CARDS ── */
+.user-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;}
+.user-card-item{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:18px;transition:var(--transition);}
+.user-card-item:hover{border-color:var(--border2);background:var(--surface2);}
+.user-card-top{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:12px;}
+.user-card-avatar{width:38px;height:38px;border-radius:99px;background:linear-gradient(135deg,#22d3ee,#3b82f6);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;color:#fff;}
+.user-card-actions{display:flex;gap:4px;}
+.user-card-name{font-size:14px;font-weight:800;color:var(--text);}
+.user-card-username{font-size:12px;color:var(--text3);font-family:'DM Mono',monospace;margin:2px 0;}
+.user-card-email{font-size:12px;color:var(--text3);margin-bottom:10px;}
+.user-card-footer{display:flex;align-items:center;justify-content:space-between;}
+
+/* ── MAINTENANCE ── */
+.maint-list{display:flex;flex-direction:column;gap:12px;}
+.maint-item{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:18px;transition:var(--transition);}
+.maint-item.ongoing{border-left:3px solid var(--amber);}
+.maint-item.completed{border-left:3px solid var(--green);}
+.maint-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:10px;}
+.maint-computer{font-size:12px;font-weight:700;color:var(--cyan);font-family:'DM Mono',monospace;margin-bottom:4px;}
+.maint-fault{font-size:13px;font-weight:700;color:var(--red);display:flex;align-items:flex-start;gap:6px;}
+.maint-fault svg{width:14px;height:14px;stroke:currentColor;fill:none;margin-top:1px;flex-shrink:0;}
+.maint-actions{display:flex;gap:4px;}
+.maint-repair{background:var(--surface2);border-radius:var(--radius);padding:10px 12px;font-size:12px;color:var(--text3);margin:10px 0;}
+.maint-meta{display:flex;flex-wrap:wrap;gap:14px;font-size:11px;color:var(--text3);font-weight:600;}
+.maint-meta span{display:flex;align-items:center;gap:5px;}
+.maint-meta svg{width:11px;height:11px;stroke:currentColor;fill:none;}
+.maint-meta .cost{color:var(--text);font-weight:800;}
+
+/* ── REPORTS ── */
+.report-controls{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:18px;margin-bottom:16px;display:flex;flex-wrap:wrap;align-items:flex-end;gap:14px;}
+.report-controls .form-group{margin:0;}
+.report-controls label{display:block;font-size:10px;font-weight:700;color:var(--text3);letter-spacing:1px;text-transform:uppercase;margin-bottom:5px;}
+
+/* ── RESPONSIVE ── */
+@media(max-width:900px){
+  .stat-grid{grid-template-columns:repeat(2,1fr);}
+  .dash-grid{grid-template-columns:1fr;}
+  .user-grid{grid-template-columns:repeat(2,1fr);}
+  .form-grid{grid-template-columns:1fr;}
+  .form-grid .span2{grid-column:1;}
+}
+@media(max-width:640px){
+  #sidebar{display:none;}
+  .stat-grid{grid-template-columns:1fr 1fr;}
+  .user-grid{grid-template-columns:1fr;}
+}
+
+/* ── COMPUTER DETAIL ── */
+.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.detail-item{background:var(--surface2);border-radius:var(--radius);padding:12px;}
+.detail-item .d-label{font-size:10px;font-weight:700;color:var(--text3);letter-spacing:1px;text-transform:uppercase;margin-bottom:4px;}
+.detail-item .d-value{font-size:13px;font-weight:700;color:var(--text);}
+.detail-item.span2{grid-column:1/-1;}
+.notes-box{background:rgba(251,191,36,.06);border:1px solid rgba(251,191,36,.2);border-radius:var(--radius);padding:12px;margin-top:4px;}
+.notes-box .n-label{font-size:10px;font-weight:700;color:var(--amber);letter-spacing:1px;text-transform:uppercase;margin-bottom:4px;}
+.notes-box .n-text{font-size:12px;color:var(--text2);}
+</style>
+</head>
+<body>
+
+<div id="toast-container"></div>
+
+<!-- LOGIN -->
+<div id="login-screen">
+  <div class="login-card">
+    <div class="login-logo">
+      <div class="login-logo-icon">
+        <svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/><path d="M2 9h20"/></svg>
+      </div>
+      <div class="login-title">CMS <span>Pro</span></div>
+      <div class="login-sub">Computer Management System · v2.0</div>
+    </div>
+    <div class="login-box">
+      <h2>Sign In to Continue</h2>
+      <div id="login-error" class="login-error" style="display:none;">
+        <svg viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        <span id="login-error-msg"></span>
+      </div>
+      <div class="form-group">
+        <label>Username</label>
+        <div class="input-icon">
+          <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <input type="text" id="login-username" placeholder="Enter username" autocomplete="username"/>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <div class="input-icon">
+          <svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+          <input type="password" id="login-password" placeholder="Enter password" autocomplete="current-password"/>
+          <button class="eye-toggle" onclick="togglePw()" id="eye-btn" title="Show/hide password">
+            <svg id="eye-icon-show" viewBox="0 0 24 24" style="width:14px;height:14px;stroke:var(--text3);fill:none;"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            <svg id="eye-icon-hide" viewBox="0 0 24 24" style="width:14px;height:14px;stroke:var(--text3);fill:none;display:none;"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+          </button>
+        </div>
+      </div>
+      <button class="login-btn" id="login-btn" onclick="doLogin()">Sign In →</button>
+      <div class="demo-creds">
+        <p>DEMO CREDENTIALS</p>
+        <div class="demo-grid">
+          <div class="demo-item"><div class="demo-role">ADMIN</div><div class="demo-cred">admin / admin123</div></div>
+          <div class="demo-item"><div class="demo-role">STAFF</div><div class="demo-cred">jdoe / staff123</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app" style="display:none;">
+  <!-- Sidebar -->
+  <div id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">
+        <svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/><path d="M2 9h20"/></svg>
+      </div>
+      <div>
+        <div class="logo-text">CMS <span>Pro</span></div>
+        <div class="logo-ver">v2.0 Secure</div>
+      </div>
+    </div>
+    <nav class="nav" id="sidebar-nav"></nav>
+    <div class="sidebar-user">
+      <div class="user-card">
+        <div class="user-avatar" id="sb-avatar"></div>
+        <div>
+          <div class="user-name" id="sb-name"></div>
+          <div class="user-role" id="sb-role"></div>
+        </div>
+      </div>
+      <button class="btn-logout" onclick="doLogout()">
+        <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        Sign Out
+      </button>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <div id="main">
+    <div id="topbar">
+      <div class="breadcrumb">
+        <span>CMS Pro</span>
+        <svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+        <span class="page" id="topbar-page">Dashboard</span>
+      </div>
+      <div class="topbar-right">
+        <span class="topbar-date" id="topbar-date"></span>
+        <div class="topbar-user">
+          <div class="user-avatar" id="tb-avatar"></div>
+          <span id="tb-name"></span>
+        </div>
+      </div>
+    </div>
+    <div id="content"></div>
+  </div>
+</div>
+
+<!-- MODALS CONTAINER -->
+<div id="modal-root"></div>
+
+<script>
+/* ═══════════════════════════════════════════════════════════
+   UTILITIES
+═══════════════════════════════════════════════════════════ */
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls='', inner='') => { const e = document.createElement(tag); if(cls) e.className=cls; if(inner) e.innerHTML=inner; return e; };
+const uid = () => Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const nowISO = () => new Date().toISOString();
+const todayStr = () => new Date().toISOString().slice(0,10);
+const fmt = (d) => d ? new Date(d).toLocaleDateString('en-US',{year:'numeric',month:'short',day:'numeric'}) : '—';
+const fmtDT = (d) => d ? new Date(d).toLocaleString('en-US',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}) : '—';
+const esc = (s='') => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+
+// Simple hash (non-cryptographic, for demo)
+function hashPw(s) {
+  let h=5381;
+  for(let i=0;i<s.length;i++) h=((h<<5)+h)+s.charCodeAt(i)|0;
+  return Math.abs(h).toString(16).padStart(8,'0');
+}
+
+/* ═══════════════════════════════════════════════════════════
+   DATA CONSTANTS
+═══════════════════════════════════════════════════════════ */
+const STATUS_LABELS = {available:'Available',in_use:'In Use',faulty:'Faulty',maintenance:'Under Maintenance'};
+const OS_OPTIONS = ['Windows 11 Pro','Windows 10 Pro','Ubuntu 22.04 LTS','Ubuntu 20.04 LTS','macOS Ventura','macOS Sonoma','Fedora 38','Debian 12','Other'];
+
+const SEED_DATA = {
+  users:[
+    {id:'u1',username:'admin',password:hashPw('admin123'),role:'admin',name:'System Administrator',email:'admin@cms.edu',status:'active',createdAt:'2024-01-01T00:00:00Z'},
+    {id:'u2',username:'jdoe',password:hashPw('staff123'),role:'staff',name:'John Doe',email:'jdoe@cms.edu',status:'active',createdAt:'2024-01-15T00:00:00Z'},
+    {id:'u3',username:'ssmith',password:hashPw('staff123'),role:'staff',name:'Sarah Smith',email:'ssmith@cms.edu',status:'active',createdAt:'2024-02-01T00:00:00Z'},
+  ],
+  computers:[
+    {id:'c1',computerId:'PC-001',brand:'Dell',model:'OptiPlex 7090',serialNumber:'DL7090XK123',processor:'Intel Core i7-10700',ram:'16 GB',storage:'512 GB SSD',os:'Windows 11 Pro',status:'available',location:'Room 101',assignedTo:'',purchaseDate:'2023-01-15',notes:'Recently upgraded RAM',createdAt:'2023-01-15T00:00:00Z'},
+    {id:'c2',computerId:'PC-002',brand:'HP',model:'EliteDesk 800 G6',serialNumber:'HP800G6AB456',processor:'Intel Core i5-10600',ram:'8 GB',storage:'256 GB SSD',os:'Windows 10 Pro',status:'in_use',location:'Room 102',assignedTo:'John Doe',purchaseDate:'2023-02-20',notes:'',createdAt:'2023-02-20T00:00:00Z'},
+    {id:'c3',computerId:'PC-003',brand:'Lenovo',model:'ThinkCentre M90n',serialNumber:'LNV90NXY789',processor:'Intel Core i3-10110U',ram:'8 GB',storage:'1 TB HDD',os:'Ubuntu 22.04 LTS',status:'faulty',location:'Lab A',assignedTo:'',purchaseDate:'2022-06-10',notes:'Hard drive making clicking sound',createdAt:'2022-06-10T00:00:00Z'},
+    {id:'c4',computerId:'PC-004',brand:'Apple',model:'Mac Mini M2',serialNumber:'APMM2PQ012',processor:'Apple M2 (8-core)',ram:'16 GB',storage:'512 GB SSD',os:'macOS Ventura',status:'maintenance',location:'Design Studio',assignedTo:'',purchaseDate:'2023-08-05',notes:'Fan cleaning required',createdAt:'2023-08-05T00:00:00Z'},
+    {id:'c5',computerId:'PC-005',brand:'ASUS',model:'ExpertCenter D700MC',serialNumber:'ASEXD700RS345',processor:'Intel Core i7-11700',ram:'32 GB',storage:'1 TB NVMe SSD',os:'Windows 11 Pro',status:'available',location:'Server Room',assignedTo:'',purchaseDate:'2023-11-01',notes:'High-performance workstation',createdAt:'2023-11-01T00:00:00Z'},
+    {id:'c6',computerId:'PC-006',brand:'Acer',model:'Veriton M6670G',serialNumber:'ACVM6670TU678',processor:'Intel Core i5-10400',ram:'8 GB',storage:'500 GB HDD',os:'Windows 10 Pro',status:'in_use',location:'Room 103',assignedTo:'Sarah Smith',purchaseDate:'2022-09-15',notes:'',createdAt:'2022-09-15T00:00:00Z'},
+  ],
+  maintenance:[
+    {id:'m1',computerId:'c3',computerLabel:'PC-003 — Lenovo ThinkCentre M90n',fault:'Hard drive failure - clicking sound and data corruption',repairDetails:'Replaced 1TB HDD. Reinstalled Ubuntu 22.04. Restored data from backup.',technician:'Mike Okonkwo',startDate:'2024-01-10',endDate:'2024-01-12',status:'completed',cost:'150',createdAt:'2024-01-10T00:00:00Z'},
+    {id:'m2',computerId:'c4',computerLabel:'PC-004 — Apple Mac Mini M2',fault:'Overheating - loud fan noise, thermal throttling observed',repairDetails:'Cleaning dust from fan and heatsink, applying thermal paste.',technician:'Lisa Nakamura',startDate:'2024-02-01',endDate:'',status:'ongoing',cost:'',createdAt:'2024-02-01T00:00:00Z'},
+    {id:'m3',computerId:'c1',computerLabel:'PC-001 — Dell OptiPlex 7090',fault:'RAM upgrade requested by department',repairDetails:'Upgraded RAM from 8GB to 16GB (2x8GB DDR4 3200MHz modules).',technician:'Mike Okonkwo',startDate:'2023-11-20',endDate:'2023-11-20',status:'completed',cost:'80',createdAt:'2023-11-20T00:00:00Z'},
+  ],
+  logs:[
+    {id:'l1',username:'system',action:'SYSTEM_INIT',details:'CMS Pro initialized with seed data',timestamp:'2024-02-10T08:00:00Z'},
+    {id:'l2',username:'admin',action:'ADD_COMPUTER',details:'Added PC-005 (ASUS ExpertCenter D700MC)',timestamp:'2024-02-10T09:30:00Z'},
+  ]
+};
+
+/* ═══════════════════════════════════════════════════════════
+   PERSISTENT STORAGE (localStorage)
+═══════════════════════════════════════════════════════════ */
+const STORE_KEY = 'cms_pro_v2';
+function loadData() {
+  try { const d=localStorage.getItem(STORE_KEY); return d ? JSON.parse(d) : null; } catch { return null; }
+}
+function saveData() {
+  try { localStorage.setItem(STORE_KEY,JSON.stringify(DB)); } catch {}
+}
+function addLog(action, details) {
+  const l={id:uid(),username:currentUser?.username||'system',action,details,timestamp:nowISO()};
+  DB.logs.unshift(l); if(DB.logs.length>300) DB.logs=DB.logs.slice(0,300);
+  saveData();
+}
+
+/* ═══════════════════════════════════════════════════════════
+   STATE
+═══════════════════════════════════════════════════════════ */
+let DB = loadData() || JSON.parse(JSON.stringify(SEED_DATA));
+let currentUser = null;
+let loginAttempts = 0;
+let lockUntil = 0;
+let currentView = 'dashboard';
+let pwVisible = false;
+
+/* ═══════════════════════════════════════════════════════════
+   TOAST
+═══════════════════════════════════════════════════════════ */
+function toast(msg, type='success') {
+  const icons = {
+    success:'<svg viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>',
+    error:'<svg viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
+    info:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>'
+  };
+  const t = el('div',`toast ${type}`,icons[type]||icons.info+' '+msg);
+  t.innerHTML = (icons[type]||icons.info)+' '+esc(msg);
+  $('toast-container').appendChild(t);
+  setTimeout(()=>t.remove(),3000);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   AUTH
+═══════════════════════════════════════════════════════════ */
+function togglePw() {
+  pwVisible=!pwVisible;
+  $('login-password').type=pwVisible?'text':'password';
+  $('eye-icon-show').style.display=pwVisible?'none':'inline';
+  $('eye-icon-hide').style.display=pwVisible?'inline':'none';
+}
+
+document.addEventListener('keydown', e => {
+  if(e.key==='Enter' && $('login-screen').style.display!=='none') doLogin();
+});
+
+function doLogin() {
+  const now=Date.now();
+  if(now<lockUntil) { showLoginError(`Account locked. Wait ${Math.ceil((lockUntil-now)/1000)}s.`); return; }
+  const uname=$('login-username').value.trim();
+  const pw=$('login-password').value;
+  if(!uname||!pw) { showLoginError('Please enter username and password.'); return; }
+  const user=DB.users.find(u=>u.username===uname && u.password===hashPw(pw) && u.status==='active');
+  if(user) {
+    loginAttempts=0;
+    currentUser=user;
+    addLog('LOGIN',`${user.name} signed in`);
+    $('login-screen').style.display='none';
+    $('app').style.display='flex';
+    initApp();
+  } else {
+    loginAttempts++;
+    if(loginAttempts>=3) { lockUntil=Date.now()+30000; loginAttempts=0; showLoginError('Too many failed attempts. Locked for 30 seconds.'); }
+    else { showLoginError(`Invalid credentials. ${3-loginAttempts} attempt(s) remaining.`); }
+  }
+}
+
+function showLoginError(msg) {
+  const e=$('login-error'); $('login-error-msg').textContent=msg; e.style.display='flex';
+  setTimeout(()=>{if(e)e.style.display='none';},4000);
+}
+
+function doLogout() {
+  addLog('LOGOUT',`${currentUser.name} signed out`);
+  currentUser=null;
+  $('app').style.display='none';
+  $('login-screen').style.display='flex';
+  $('login-username').value='';
+  $('login-password').value='';
+  $('login-error').style.display='none';
+}
+
+/* ═══════════════════════════════════════════════════════════
+   NAV
+═══════════════════════════════════════════════════════════ */
+const NAV_ITEMS = [
+  {id:'dashboard',label:'Dashboard',icon:'<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>',adminOnly:false},
+  {id:'computers',label:'Computers',icon:'<rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>',adminOnly:false},
+  {id:'maintenance',label:'Maintenance',icon:'<path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/>',adminOnly:false},
+  {id:'reports',label:'Reports',icon:'<line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>',adminOnly:false},
+  {id:'users',label:'User Management',icon:'<path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/>',adminOnly:true},
+];
+
+function buildSidebar() {
+  const nav=$('sidebar-nav');
+  nav.innerHTML='';
+  NAV_ITEMS.filter(n=>!n.adminOnly||currentUser.role==='admin').forEach(n=>{
+    const item=el('div','nav-item'+(currentView===n.id?' active':''));
+    item.innerHTML=`<svg viewBox="0 0 24 24" style="width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;">${n.icon}</svg>${esc(n.label)}${currentView===n.id?'<svg class="nav-arrow" viewBox="0 0 24 24" style="stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;"><polyline points="9 18 15 12 9 6"/></svg>':''}`;
+    item.onclick=()=>navigate(n.id);
+    nav.appendChild(item);
+  });
+  $('sb-avatar').textContent=currentUser.name.charAt(0);
+  $('sb-name').textContent=currentUser.name;
+  $('sb-role').innerHTML=currentUser.role==='admin'?'🛡 Administrator':'👤 Staff';
+}
+
+function navigate(view) {
+  currentView=view;
+  $('topbar-page').textContent=view.replace(/_/g,' ');
+  buildSidebar();
+  renderView();
+}
+
+/* ═══════════════════════════════════════════════════════════
+   INIT
+═══════════════════════════════════════════════════════════ */
+function initApp() {
+  $('tb-avatar').textContent=currentUser.name.charAt(0);
+  $('tb-name').textContent=currentUser.name;
+  $('topbar-date').textContent=new Date().toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric'});
+  currentView='dashboard';
+  buildSidebar();
+  renderView();
+}
+
+function renderView() {
+  const c=$('content');
+  if(currentView==='dashboard') renderDashboard(c);
+  else if(currentView==='computers') renderComputers(c);
+  else if(currentView==='maintenance') renderMaintenance(c);
+  else if(currentView==='reports') renderReports(c);
+  else if(currentView==='users') {
+    if(currentUser.role==='admin') renderUsers(c);
+    else c.innerHTML='<div class="empty-state"><svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg><p style="font-size:16px;color:var(--text2)">Admin Access Only</p><p style="margin-top:6px;">You do not have permission to manage users.</p></div>';
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   DASHBOARD
+═══════════════════════════════════════════════════════════ */
+function renderDashboard(c) {
+  const counts={available:0,in_use:0,faulty:0,maintenance:0};
+  DB.computers.forEach(x=>counts[x.status]=(counts[x.status]||0)+1);
+  const maxBar=Math.max(...Object.values(counts),1);
+  const totalCost=DB.maintenance.filter(m=>m.status==='completed').reduce((s,m)=>s+(parseFloat(m.cost)||0),0);
+  const recentLogs=[...DB.logs].slice(0,8);
+  const faultyPCs=DB.computers.filter(cc=>cc.status==='faulty'||cc.status==='maintenance');
+
+  c.innerHTML=`
+    <div class="page-header"><div><div class="page-title">Dashboard</div><div class="page-sub">Overview of your institution's computer infrastructure</div></div></div>
+    <div class="stat-grid">
+      <div class="stat-card cyan"><div class="stat-icon"><svg viewBox="0 0 24 24" style="stroke-width:2;stroke-linecap:round;stroke-linejoin:round;"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg></div><div class="stat-val">${DB.computers.length}</div><div class="stat-label">Total Computers</div><div class="stat-sub">${counts.available} available now</div></div>
+      <div class="stat-card green"><div class="stat-icon"><svg viewBox="0 0 24 24" style="stroke-width:2;stroke-linecap:round;stroke-linejoin:round;"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div><div class="stat-val">${counts.in_use}</div><div class="stat-label">In Use</div><div class="stat-sub">Actively assigned</div></div>
+      <div class="stat-card red"><div class="stat-icon"><svg viewBox="0 0 24 24" style="stroke-width:2;stroke-linecap:round;stroke-linejoin:round;"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div><div class="stat-val">${(counts.faulty||0)+(counts.maintenance||0)}</div><div class="stat-label">Need Attention</div><div class="stat-sub">Faulty or in maintenance</div></div>
+      <div class="stat-card purple"><div class="stat-icon"><svg viewBox="0 0 24 24" style="stroke-width:2;stroke-linecap:round;stroke-linejoin:round;"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg></div><div class="stat-val">${DB.users.length}</div><div class="stat-label">System Users</div><div class="stat-sub">${DB.users.filter(u=>u.role==='admin').length} admin(s)</div></div>
+    </div>
+    <div class="dash-grid">
+      <div class="card">
+        <div style="font-size:13px;font-weight:800;color:var(--text);margin-bottom:16px;">Computer Status</div>
+        <div class="bar-list">
+          ${Object.entries(STATUS_LABELS).map(([k,l])=>`
+            <div class="bar-item">
+              <div class="bar-meta"><span class="bar-label">${l}</span><span class="bar-count">${counts[k]||0}</span></div>
+              <div class="bar-track"><div class="bar-fill ${k}" style="width:${((counts[k]||0)/maxBar)*100}%"></div></div>
+            </div>`).join('')}
+        </div>
+        <div style="border-top:1px solid var(--border);margin-top:16px;padding-top:14px;display:flex;justify-content:space-between;font-size:12px;">
+          <span style="color:var(--text3);font-weight:600;">Total Maintenance Cost</span>
+          <span style="color:var(--text);font-weight:800;">$${totalCost.toFixed(2)}</span>
+        </div>
+      </div>
+      <div class="card">
+        <div style="font-size:13px;font-weight:800;color:var(--text);margin-bottom:14px;display:flex;align-items:center;gap:7px;"><svg viewBox="0 0 24 24" style="width:15px;height:15px;stroke:var(--cyan);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg> Recent Activity</div>
+        <div class="activity-list">
+          ${recentLogs.length===0?'<div class="empty-state" style="padding:20px 0;"><p>No activity yet</p></div>':recentLogs.map(l=>`
+            <div class="activity-item">
+              <div class="activity-dot"><svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div>
+              <div class="activity-info">
+                <div class="a-user">${esc(l.username)}<span class="a-action">${esc(l.action)}</span></div>
+                <div class="a-detail">${esc(l.details)}</div>
+              </div>
+              <div class="activity-time">${fmtDT(l.timestamp)}</div>
+            </div>`).join('')}
+        </div>
+      </div>
+    </div>
+    ${faultyPCs.length>0?`
+    <div class="alert-section">
+      <div class="alert-section-title"><svg viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>Computers Needing Attention (${faultyPCs.length})</div>
+      <div class="alert-chips">
+        ${faultyPCs.map(pc=>`<div class="alert-chip"><div class="chip-bar ${pc.status}"></div><div><div class="chip-id">${esc(pc.computerId)}</div><div class="chip-model">${esc(pc.brand)} ${esc(pc.model)}</div><span class="badge ${pc.status}">${STATUS_LABELS[pc.status]}</span></div></div>`).join('')}
+      </div>
+    </div>`:''}
+  `;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   COMPUTERS
+═══════════════════════════════════════════════════════════ */
+function renderComputers(c) {
+  c.innerHTML=`
+    <div class="page-header">
+      <div><div class="page-title">Computers</div><div class="page-sub" id="pc-count">${DB.computers.length} registered</div></div>
+      <button class="btn btn-primary" onclick="openComputerModal()"><svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Add Computer</button>
+    </div>
+    <div class="table-wrap">
+      <div class="table-toolbar">
+        <div class="search-box"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><input type="text" placeholder="Search computers..." oninput="filterComputers()" id="pc-search"/></div>
+        <select class="filter-select" id="pc-status-filter" onchange="filterComputers()">
+          <option value="all">All Statuses</option>
+          ${Object.entries(STATUS_LABELS).map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}
+        </select>
+        <div class="spacer"></div>
+      </div>
+      <div style="overflow-x:auto;"><table>
+        <thead><tr>
+          <th>Computer ID</th><th>Brand / Model</th><th>Processor</th><th>RAM</th><th>Storage</th><th>OS</th><th>Status</th><th>Location</th><th>Actions</th>
+        </tr></thead>
+        <tbody id="pc-table-body"></tbody>
+      </table></div>
+    </div>`;
+  filterComputers();
+}
+
+function filterComputers() {
+  const q=($('pc-search')||{value:''}).value.toLowerCase();
+  const sf=($('pc-status-filter')||{value:'all'}).value;
+  const filtered=DB.computers.filter(c=>{
+    const match=!q||[c.computerId,c.brand,c.model,c.serialNumber,c.location,c.assignedTo].some(x=>(x||'').toLowerCase().includes(q));
+    return match&&(sf==='all'||c.status===sf);
+  });
+  const body=$('pc-table-body');
+  if(!body) return;
+  if(filtered.length===0){body.innerHTML=`<tr><td colspan="9"><div class="empty-state"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg><p>No computers found</p></div></td></tr>`;return;}
+  body.innerHTML=filtered.map(c=>`
+    <tr>
+      <td><span class="mono" style="color:var(--cyan);font-weight:700;">${esc(c.computerId)}</span></td>
+      <td class="bold">${esc(c.brand)}<br><span style="color:var(--text3);font-weight:400;font-size:12px;">${esc(c.model)}</span></td>
+      <td><span style="font-size:12px;">${esc(c.processor)}</span></td>
+      <td>${esc(c.ram)}</td>
+      <td>${esc(c.storage)}</td>
+      <td style="font-size:12px;">${esc(c.os)}</td>
+      <td><span class="badge ${c.status}">${STATUS_LABELS[c.status]}</span></td>
+      <td>${esc(c.location||'—')}<br>${c.assignedTo?`<span style="font-size:11px;color:var(--text3);">${esc(c.assignedTo)}</span>`:''}</td>
+      <td>
+        <button class="btn-icon view" onclick="viewComputer('${c.id}')" title="View"><svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
+        <button class="btn-icon edit" onclick="openComputerModal('${c.id}')" title="Edit"><svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+        <button class="btn-icon delete" onclick="confirmDelete('computer','${c.id}')" title="Delete"><svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2"/></svg></button>
+      </td>
+    </tr>`).join('');
+  const sub=$('pc-count');
+  if(sub) sub.textContent=`${DB.computers.length} registered · ${filtered.length} shown`;
+}
+
+function viewComputer(id) {
+  const c=DB.computers.find(x=>x.id===id); if(!c) return;
+  openModal('Computer Details','lg',`
+    <div class="detail-grid">
+      ${[['Computer ID',c.computerId,true],['Serial Number',c.serialNumber,true],['Brand',c.brand],['Model',c.model],['Processor',c.processor],['RAM',c.ram],['Storage',c.storage],['Operating System',c.os],['Location',c.location||'—'],['Assigned To',c.assignedTo||'—'],['Purchase Date',fmt(c.purchaseDate)],['Registered',fmt(c.createdAt)]].map(([l,v,m])=>`<div class="detail-item"><div class="d-label">${l}</div><div class="d-value ${m?'mono':''}">${esc(String(v))}</div></div>`).join('')}
+      <div class="detail-item span2"><div class="d-label">Status</div><div class="d-value"><span class="badge ${c.status}">${STATUS_LABELS[c.status]}</span></div></div>
+      ${c.notes?`<div class="detail-item span2"><div class="notes-box"><div class="n-label">Notes</div><div class="n-text">${esc(c.notes)}</div></div></div>`:''}
+    </div>
+  `,`<button class="btn btn-secondary" onclick="closeModal()">Close</button>`);
+}
+
+function openComputerModal(id) {
+  const pc=id?DB.computers.find(x=>x.id===id):null;
+  const v=pc||{computerId:'',brand:'',model:'',serialNumber:'',processor:'',ram:'',storage:'',os:'Windows 11 Pro',status:'available',location:'',assignedTo:'',purchaseDate:todayStr(),notes:''};
+  const title=pc?'Edit Computer':'Register New Computer';
+  openModal(title,'lg',`
+    <div class="form-grid">
+      <div class="form-group"><label>Computer ID *</label><input id="f-cid" value="${esc(v.computerId)}" placeholder="PC-001"/><div class="error-msg" id="e-cid"></div></div>
+      <div class="form-group"><label>Brand *</label><input id="f-brand" value="${esc(v.brand)}" placeholder="Dell"/><div class="error-msg" id="e-brand"></div></div>
+      <div class="form-group"><label>Model *</label><input id="f-model" value="${esc(v.model)}" placeholder="OptiPlex 7090"/><div class="error-msg" id="e-model"></div></div>
+      <div class="form-group"><label>Serial Number *</label><input id="f-serial" value="${esc(v.serialNumber)}" placeholder="SN123456"/><div class="error-msg" id="e-serial"></div></div>
+      <div class="form-group"><label>Processor *</label><input id="f-proc" value="${esc(v.processor)}" placeholder="Intel Core i7-10700"/><div class="error-msg" id="e-proc"></div></div>
+      <div class="form-group"><label>RAM *</label><input id="f-ram" value="${esc(v.ram)}" placeholder="16 GB"/><div class="error-msg" id="e-ram"></div></div>
+      <div class="form-group"><label>Storage *</label><input id="f-storage" value="${esc(v.storage)}" placeholder="512 GB SSD"/><div class="error-msg" id="e-storage"></div></div>
+      <div class="form-group"><label>Operating System</label><select id="f-os">${OS_OPTIONS.map(o=>`<option${o===v.os?' selected':''}>${esc(o)}</option>`).join('')}</select></div>
+      <div class="form-group"><label>Status</label><select id="f-status">${Object.entries(STATUS_LABELS).map(([k,l])=>`<option value="${k}"${k===v.status?' selected':''}>${l}</option>`).join('')}</select></div>
+      <div class="form-group"><label>Location</label><input id="f-loc" value="${esc(v.location)}" placeholder="Room 101"/></div>
+      <div class="form-group"><label>Assigned To</label><input id="f-assigned" value="${esc(v.assignedTo)}" placeholder="User name (if in use)"/></div>
+      <div class="form-group"><label>Purchase Date</label><input type="date" id="f-pdate" value="${esc(v.purchaseDate)}"/></div>
+      <div class="form-group span2"><label>Notes</label><textarea id="f-notes">${esc(v.notes)}</textarea></div>
+    </div>`,
+    `<button class="btn btn-secondary" onclick="closeModal()">Cancel</button><button class="btn btn-primary" onclick="saveComputer('${id||''}')"><svg viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg> Save</button>`
+  );
+}
+
+function saveComputer(id) {
+  const fields=[['cid','computerId'],['brand','brand'],['model','model'],['serial','serialNumber'],['proc','processor'],['ram','ram'],['storage','storage']];
+  let valid=true;
+  fields.forEach(([fid,key])=>{
+    const v=$('f-'+fid)?.value.trim();
+    if(!v){$('e-'+fid).textContent='Required';valid=false;}else{$('e-'+fid).textContent='';}
+  });
+  if(!valid) return;
+  const data={
+    computerId:$('f-cid').value.trim(),brand:$('f-brand').value.trim(),model:$('f-model').value.trim(),
+    serialNumber:$('f-serial').value.trim(),processor:$('f-proc').value.trim(),ram:$('f-ram').value.trim(),
+    storage:$('f-storage').value.trim(),os:$('f-os').value,status:$('f-status').value,
+    location:$('f-loc').value.trim(),assignedTo:$('f-assigned').value.trim(),
+    purchaseDate:$('f-pdate').value,notes:$('f-notes').value.trim()
+  };
+  if(id){
+    const idx=DB.computers.findIndex(x=>x.id===id);
+    DB.computers[idx]={...DB.computers[idx],...data};
+    addLog('EDIT_COMPUTER',`Updated ${data.computerId}`);
+    toast('Computer updated!');
+  } else {
+    DB.computers.push({...data,id:uid(),createdAt:nowISO()});
+    addLog('ADD_COMPUTER',`Added ${data.computerId} (${data.brand} ${data.model})`);
+    toast('Computer registered!');
+  }
+  saveData(); closeModal(); renderComputers($('content'));
+}
+
+/* ═══════════════════════════════════════════════════════════
+   USERS
+═══════════════════════════════════════════════════════════ */
+function renderUsers(c) {
+  c.innerHTML=`
+    <div class="page-header">
+      <div><div class="page-title">User Management</div><div class="page-sub">${DB.users.length} users · Admin access only</div></div>
+      <button class="btn btn-primary" onclick="openUserModal()"><svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Add User</button>
+    </div>
+    <div style="display:flex;gap:10px;margin-bottom:16px;">
+      <div class="search-box" style="max-width:300px;"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><input type="text" placeholder="Search users..." oninput="filterUsers()" id="usr-search"/></div>
+    </div>
+    <div class="user-grid" id="user-grid"></div>`;
+  filterUsers();
+}
+
+function filterUsers() {
+  const q=($('usr-search')||{value:''}).value.toLowerCase();
+  const filtered=DB.users.filter(u=>!q||[u.username,u.name,u.email].some(x=>(x||'').toLowerCase().includes(q)));
+  const grid=$('user-grid');
+  if(!grid) return;
+  if(filtered.length===0){grid.innerHTML=`<div class="empty-state" style="grid-column:1/-1;"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/></svg><p>No users found</p></div>`;return;}
+  grid.innerHTML=filtered.map(u=>`
+    <div class="user-card-item">
+      <div class="user-card-top">
+        <div class="user-card-avatar">${u.name.charAt(0)}</div>
+        <div class="user-card-actions">
+          <button class="btn-icon edit" onclick="openUserModal('${u.id}')" title="Edit"><svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+          ${u.id!==currentUser.id?`<button class="btn-icon delete" onclick="confirmDelete('user','${u.id}')" title="Delete"><svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2"/></svg></button>`:''}
+        </div>
+      </div>
+      <div class="user-card-name">${esc(u.name)}</div>
+      <div class="user-card-username">@${esc(u.username)}</div>
+      <div class="user-card-email">${esc(u.email)}</div>
+      <div class="user-card-footer">
+        <span class="badge ${u.status}">${u.status}</span>
+        <span class="badge ${u.role}">${u.role}</span>
+      </div>
+    </div>`).join('');
+}
+
+function openUserModal(id) {
+  const u=id?DB.users.find(x=>x.id===id):null;
+  const v=u||{username:'',name:'',email:'',role:'staff',status:'active',password:''};
+  openModal(u?'Edit User':'Add New User','md',`
+    <div class="form-grid">
+      <div class="form-group span2"><label>Full Name *</label><input id="uf-name" value="${esc(v.name)}" placeholder="John Doe"/><div class="error-msg" id="ue-name"></div></div>
+      <div class="form-group"><label>Username *</label><input id="uf-uname" value="${esc(v.username)}" placeholder="jdoe"/><div class="error-msg" id="ue-uname"></div></div>
+      <div class="form-group"><label>Email *</label><input type="email" id="uf-email" value="${esc(v.email)}" placeholder="jdoe@cms.edu"/><div class="error-msg" id="ue-email"></div></div>
+      <div class="form-group span2"><label>${u?'New Password (leave blank to keep)':'Password *'}</label>
+        <div class="input-icon"><svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+          <input type="password" id="uf-pw" placeholder="••••••••"/>
+        </div>
+        <div class="error-msg" id="ue-pw"></div>
+      </div>
+      <div class="form-group"><label>Role</label><select id="uf-role"><option value="admin"${v.role==='admin'?' selected':''}>Admin</option><option value="staff"${v.role==='staff'?' selected':''}>Staff</option></select></div>
+      <div class="form-group"><label>Status</label><select id="uf-status"><option value="active"${v.status==='active'?' selected':''}>Active</option><option value="inactive"${v.status==='inactive'?' selected':''}>Inactive</option></select></div>
+    </div>`,
+    `<button class="btn btn-secondary" onclick="closeModal()">Cancel</button><button class="btn btn-primary" onclick="saveUser('${id||''}')"><svg viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg> Save User</button>`
+  );
+}
+
+function saveUser(id) {
+  let valid=true;
+  const name=$('uf-name')?.value.trim(); if(!name){$('ue-name').textContent='Required';valid=false;}else $('ue-name').textContent='';
+  const uname=$('uf-uname')?.value.trim(); if(!uname){$('ue-uname').textContent='Required';valid=false;}else $('ue-uname').textContent='';
+  const email=$('uf-email')?.value.trim(); if(!email){$('ue-email').textContent='Required';valid=false;}else $('ue-email').textContent='';
+  const pw=$('uf-pw')?.value;
+  if(!id&&!pw){$('ue-pw').textContent='Password required for new user';valid=false;}else $('ue-pw').textContent='';
+  if(!valid) return;
+  const data={name,username:uname,email,role:$('uf-role').value,status:$('uf-status').value};
+  if(pw) data.password=hashPw(pw);
+  if(id){
+    const idx=DB.users.findIndex(x=>x.id===id);
+    DB.users[idx]={...DB.users[idx],...data};
+    addLog('EDIT_USER',`Updated @${uname}`);
+    toast('User updated!');
+  } else {
+    if(DB.users.find(u=>u.username===uname)){toast('Username already exists.','error');return;}
+    DB.users.push({...data,id:uid(),createdAt:nowISO()});
+    addLog('ADD_USER',`Created user @${uname}`);
+    toast('User created!');
+  }
+  saveData(); closeModal(); renderUsers($('content'));
+}
+
+/* ═══════════════════════════════════════════════════════════
+   MAINTENANCE
+═══════════════════════════════════════════════════════════ */
+function renderMaintenance(c) {
+  c.innerHTML=`
+    <div class="page-header">
+      <div><div class="page-title">Maintenance & Logs</div><div class="page-sub">${DB.maintenance.length} records total</div></div>
+      <button class="btn btn-primary" onclick="openMaintModal()"><svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Log Maintenance</button>
+    </div>
+    <div style="display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap;">
+      <div class="search-box" style="max-width:320px;"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><input type="text" placeholder="Search records..." oninput="filterMaint()" id="m-search"/></div>
+      <select class="filter-select" id="m-status" onchange="filterMaint()"><option value="all">All</option><option value="ongoing">Ongoing</option><option value="completed">Completed</option></select>
+    </div>
+    <div class="maint-list" id="maint-list"></div>`;
+  filterMaint();
+}
+
+function filterMaint() {
+  const q=($('m-search')||{value:''}).value.toLowerCase();
+  const sf=($('m-status')||{value:'all'}).value;
+  const filtered=[...DB.maintenance].sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt)).filter(m=>{
+    const match=!q||[m.computerLabel,m.fault,m.technician].some(x=>(x||'').toLowerCase().includes(q));
+    return match&&(sf==='all'||m.status===sf);
+  });
+  const list=$('maint-list');
+  if(!list) return;
+  if(filtered.length===0){list.innerHTML=`<div class="empty-state"><svg viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/></svg><p>No maintenance records</p></div>`;return;}
+  list.innerHTML=filtered.map(m=>`
+    <div class="maint-item ${m.status}">
+      <div class="maint-header">
+        <div>
+          <div class="maint-computer">${esc(m.computerLabel)}</div>
+          <div class="maint-fault"><svg viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>${esc(m.fault)}</div>
+        </div>
+        <div class="maint-actions">
+          <span class="badge ${m.status}">${m.status==='completed'?'✓ Completed':'⟳ Ongoing'}</span>
+          <button class="btn-icon edit" onclick="openMaintModal('${m.id}')" title="Edit"><svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+          <button class="btn-icon delete" onclick="confirmDelete('maintenance','${m.id}')" title="Delete"><svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2"/></svg></button>
+        </div>
+      </div>
+      ${m.repairDetails?`<div class="maint-repair">${esc(m.repairDetails)}</div>`:''}
+      <div class="maint-meta">
+        <span><svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>${esc(m.technician||'—')}</span>
+        <span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>Start: ${fmt(m.startDate)}</span>
+        ${m.endDate?`<span style="color:var(--green);"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>Completed: ${fmt(m.endDate)}</span>`:''}
+        ${m.cost?`<span class="cost">💲 Cost: $${esc(m.cost)}</span>`:''}
+      </div>
+    </div>`).join('');
+}
+
+function openMaintModal(id) {
+  const m=id?DB.maintenance.find(x=>x.id===id):null;
+  const v=m||{computerId:'',computerLabel:'',fault:'',repairDetails:'',technician:'',startDate:todayStr(),endDate:'',status:'ongoing',cost:''};
+  openModal(m?'Edit Maintenance Record':'Log Maintenance Record','lg',`
+    <div class="form-grid">
+      <div class="form-group span2"><label>Computer *</label>
+        <select id="mf-pc" onchange="updateMaintLabel()">
+          <option value="">— Select Computer —</option>
+          ${DB.computers.map(c=>`<option value="${c.id}"${c.id===v.computerId?' selected':''}>${esc(c.computerId)} — ${esc(c.brand)} ${esc(c.model)}</option>`).join('')}
+        </select>
+        <div class="error-msg" id="me-pc"></div>
+        <input type="hidden" id="mf-label" value="${esc(v.computerLabel)}"/>
+      </div>
+      <div class="form-group span2"><label>Fault Description *</label><textarea id="mf-fault" placeholder="Describe the fault or issue...">${esc(v.fault)}</textarea><div class="error-msg" id="me-fault"></div></div>
+      <div class="form-group span2"><label>Repair Details / Actions Taken</label><textarea id="mf-repair" placeholder="What was done to resolve...">${esc(v.repairDetails)}</textarea></div>
+      <div class="form-group"><label>Technician *</label><input id="mf-tech" value="${esc(v.technician)}" placeholder="Technician name"/><div class="error-msg" id="me-tech"></div></div>
+      <div class="form-group"><label>Cost ($)</label><input type="number" id="mf-cost" value="${esc(v.cost)}" placeholder="0.00"/></div>
+      <div class="form-group"><label>Start Date</label><input type="date" id="mf-start" value="${esc(v.startDate)}"/></div>
+      <div class="form-group"><label>End Date</label><input type="date" id="mf-end" value="${esc(v.endDate)}"/></div>
+      <div class="form-group span2"><label>Status</label><select id="mf-status"><option value="ongoing"${v.status==='ongoing'?' selected':''}>Ongoing</option><option value="completed"${v.status==='completed'?' selected':''}>Completed</option></select></div>
+    </div>`,
+    `<button class="btn btn-secondary" onclick="closeModal()">Cancel</button><button class="btn btn-primary" onclick="saveMaint('${id||''}')"><svg viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg> Save</button>`
+  );
+}
+
+function updateMaintLabel() {
+  const sel=$('mf-pc'); if(!sel) return;
+  const c=DB.computers.find(x=>x.id===sel.value);
+  if($('mf-label')) $('mf-label').value=c?`${c.computerId} — ${c.brand} ${c.model}`:'';
+}
+
+function saveMaint(id) {
+  let valid=true;
+  const pcId=$('mf-pc')?.value; if(!pcId){$('me-pc').textContent='Required';valid=false;}else $('me-pc').textContent='';
+  const fault=$('mf-fault')?.value.trim(); if(!fault){$('me-fault').textContent='Required';valid=false;}else $('me-fault').textContent='';
+  const tech=$('mf-tech')?.value.trim(); if(!tech){$('me-tech').textContent='Required';valid=false;}else $('me-tech').textContent='';
+  if(!valid) return;
+  const c=DB.computers.find(x=>x.id===pcId);
+  const data={computerId:pcId,computerLabel:c?`${c.computerId} — ${c.brand} ${c.model}`:'',fault,repairDetails:$('mf-repair')?.value.trim()||'',technician:tech,startDate:$('mf-start')?.value||todayStr(),endDate:$('mf-end')?.value||'',status:$('mf-status')?.value||'ongoing',cost:$('mf-cost')?.value||''};
+  if(id){
+    const idx=DB.maintenance.findIndex(x=>x.id===id);
+    DB.maintenance[idx]={...DB.maintenance[idx],...data};
+    addLog('EDIT_MAINTENANCE',`Updated maintenance for ${data.computerLabel}`);
+    toast('Record updated!');
+  } else {
+    DB.maintenance.push({...data,id:uid(),createdAt:nowISO()});
+    addLog('LOG_MAINTENANCE',`Maintenance logged for ${data.computerLabel}`);
+    toast('Maintenance record added!');
+  }
+  saveData(); closeModal(); renderMaintenance($('content'));
+}
+
+/* ═══════════════════════════════════════════════════════════
+   REPORTS
+═══════════════════════════════════════════════════════════ */
+function renderReports(c) {
+  const counts={available:0,in_use:0,faulty:0,maintenance:0};
+  DB.computers.forEach(x=>counts[x.status]=(counts[x.status]||0)+1);
+  c.innerHTML=`
+    <div class="page-header"><div><div class="page-title">Reports & Export</div><div class="page-sub">Generate and export reports for analysis</div></div></div>
+    <div class="stat-grid" style="margin-bottom:16px;">
+      ${Object.entries(STATUS_LABELS).map(([k,l])=>`<div class="stat-card ${k==='available'?'green':k==='in_use'?'cyan':k==='faulty'?'red':'amber'}"><div class="stat-val">${counts[k]||0}</div><div class="stat-label">${l}</div></div>`).join('')}
+    </div>
+    <div class="report-controls">
+      <div class="form-group"><label>Report Type</label>
+        <select id="rpt-type" class="filter-select" onchange="refreshReportTable()">
+          <option value="all">All Computers</option>
+          <option value="by_status">By Status</option>
+          <option value="maintenance">Maintenance History</option>
+          <option value="activity">User Activity Log</option>
+        </select>
+      </div>
+      <div class="form-group" id="rpt-status-wrap"><label>Status Filter</label>
+        <select id="rpt-status" class="filter-select" onchange="refreshReportTable()">
+          <option value="all">All Statuses</option>
+          ${Object.entries(STATUS_LABELS).map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}
+        </select>
+      </div>
+      <div style="display:flex;gap:8px;align-items:flex-end;padding-bottom:0;">
+        <button class="btn btn-success" onclick="exportExcel()"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Export Excel</button>
+        <button class="btn btn-secondary" onclick="exportPDF()"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg> Export PDF</button>
+      </div>
+    </div>
+    <div class="table-wrap"><div style="overflow-x:auto;"><div id="rpt-table"></div></div></div>
+  `;
+  refreshReportTable();
+}
+
+function getReportData() {
+  const type=$('rpt-type')?.value||'all';
+  const sf=$('rpt-status')?.value||'all';
+  const wrap=$('rpt-status-wrap');
+  if(wrap) wrap.style.display=type==='by_status'?'block':'none';
+  if(type==='all') return {type,data:DB.computers};
+  if(type==='by_status') return {type,data:DB.computers.filter(c=>sf==='all'||c.status===sf)};
+  if(type==='maintenance') return {type,data:[...DB.maintenance].sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt))};
+  if(type==='activity') return {type,data:DB.logs.slice(0,100)};
+  return {type,data:[]};
+}
+
+function refreshReportTable() {
+  const {type,data}=getReportData();
+  const tbl=$('rpt-table'); if(!tbl) return;
+  let html='';
+  const hdr=(cols)=>`<table><thead><tr>${cols.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>`;
+  if(type==='all'||type==='by_status'){
+    html=hdr(['Computer ID','Brand','Model','Serial No.','Processor','RAM','Storage','OS','Status','Location','Assigned To']);
+    if(data.length===0)html+=`<tr><td colspan="11"><div class="empty-state"><p>No data</p></div></td></tr>`;
+    else data.forEach(c=>{html+=`<tr><td class="bold mono" style="color:var(--cyan);">${esc(c.computerId)}</td><td class="bold">${esc(c.brand)}</td><td>${esc(c.model)}</td><td class="mono" style="font-size:11px;">${esc(c.serialNumber)}</td><td style="font-size:12px;">${esc(c.processor)}</td><td>${esc(c.ram)}</td><td>${esc(c.storage)}</td><td style="font-size:12px;">${esc(c.os)}</td><td><span class="badge ${c.status}">${STATUS_LABELS[c.status]}</span></td><td>${esc(c.location||'—')}</td><td>${esc(c.assignedTo||'—')}</td></tr>`;});
+  } else if(type==='maintenance'){
+    html=hdr(['Computer','Fault','Technician','Start Date','End Date','Status','Cost']);
+    if(data.length===0)html+=`<tr><td colspan="7"><div class="empty-state"><p>No records</p></div></td></tr>`;
+    else data.forEach(m=>{html+=`<tr><td class="bold mono" style="color:var(--cyan);font-size:11px;">${esc(m.computerLabel)}</td><td style="font-size:12px;max-width:200px;">${esc(m.fault)}</td><td>${esc(m.technician||'—')}</td><td>${fmt(m.startDate)}</td><td>${m.endDate?fmt(m.endDate):'Ongoing'}</td><td><span class="badge ${m.status}">${m.status}</span></td><td class="bold">$${esc(m.cost||'0')}</td></tr>`;});
+  } else if(type==='activity'){
+    html=hdr(['User','Action','Details','Timestamp']);
+    if(data.length===0)html+=`<tr><td colspan="4"><div class="empty-state"><p>No activity</p></div></td></tr>`;
+    else data.forEach(l=>{html+=`<tr><td class="bold">${esc(l.username)}</td><td><span class="mono" style="background:var(--surface3);color:var(--text3);padding:2px 6px;border-radius:4px;font-size:11px;">${esc(l.action)}</span></td><td style="font-size:12px;">${esc(l.details)}</td><td style="font-size:12px;color:var(--text3);">${fmtDT(l.timestamp)}</td></tr>`;});
+  }
+  html+='</tbody></table>';
+  const count=el('div','',`<div style="padding:10px 18px;border-bottom:1px solid var(--border);font-size:12px;font-weight:700;color:var(--text3);">Preview — ${data.length} records</div>`);
+  tbl.innerHTML='';
+  tbl.appendChild(count);
+  const wrap=el('div');wrap.innerHTML=html;tbl.appendChild(wrap);
+}
+
+function exportExcel() {
+  const {type,data}=getReportData();
+  let rows;
+  if(type==='maintenance') rows=data.map(m=>({'Computer':m.computerLabel,'Fault':m.fault,'Repair Details':m.repairDetails,'Technician':m.technician,'Start Date':m.startDate,'End Date':m.endDate||'Ongoing','Status':m.status,'Cost ($)':m.cost||'0'}));
+  else if(type==='activity') rows=data.map(l=>({'User':l.username,'Action':l.action,'Details':l.details,'Timestamp':fmtDT(l.timestamp)}));
+  else rows=data.map(c=>({'Computer ID':c.computerId,'Brand':c.brand,'Model':c.model,'Serial No.':c.serialNumber,'Processor':c.processor,'RAM':c.ram,'Storage':c.storage,'OS':c.os,'Status':STATUS_LABELS[c.status],'Location':c.location,'Assigned To':c.assignedTo||'—','Purchase Date':c.purchaseDate,'Notes':c.notes}));
+  if(rows.length===0){toast('No data to export.','error');return;}
+  try {
+    const ws=XLSX.utils.json_to_sheet(rows);
+    const wb=XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb,ws,'Report');
+    XLSX.writeFile(wb,`CMS_Report_${type}_${todayStr()}.xlsx`);
+    toast('Excel file exported!');
+  } catch(e){toast('Export failed. XLSX library may not be loaded.','error');}
+}
+
+function exportPDF() {
+  const {type,data}=getReportData();
+  let tableHtml='';
+  if(type==='all'||type==='by_status'){
+    tableHtml=`<table><thead><tr><th>Computer ID</th><th>Brand/Model</th><th>Serial No.</th><th>Processor</th><th>RAM</th><th>Storage</th><th>OS</th><th>Status</th><th>Location</th></tr></thead><tbody>${data.map(c=>`<tr><td><b>${c.computerId}</b></td><td>${c.brand} ${c.model}</td><td>${c.serialNumber}</td><td>${c.processor}</td><td>${c.ram}</td><td>${c.storage}</td><td>${c.os}</td><td>${STATUS_LABELS[c.status]}</td><td>${c.location||'—'}</td></tr>`).join('')}</tbody></table>`;
+  } else if(type==='maintenance'){
+    tableHtml=`<table><thead><tr><th>Computer</th><th>Fault</th><th>Technician</th><th>Start</th><th>End</th><th>Status</th><th>Cost</th></tr></thead><tbody>${data.map(m=>`<tr><td><b>${m.computerLabel}</b></td><td>${m.fault}</td><td>${m.technician||'—'}</td><td>${m.startDate}</td><td>${m.endDate||'Ongoing'}</td><td>${m.status}</td><td>$${m.cost||0}</td></tr>`).join('')}</tbody></table>`;
+  } else if(type==='activity'){
+    tableHtml=`<table><thead><tr><th>User</th><th>Action</th><th>Details</th><th>Timestamp</th></tr></thead><tbody>${data.map(l=>`<tr><td>${l.username}</td><td><b>${l.action}</b></td><td>${l.details}</td><td>${fmtDT(l.timestamp)}</td></tr>`).join('')}</tbody></table>`;
+  }
+  const html=`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>CMS Pro Report</title><style>body{font-family:sans-serif;font-size:12px;padding:24px;color:#1e293b;}h1{color:#0891b2;font-size:20px;margin-bottom:4px;}p.meta{color:#94a3b8;font-size:10px;margin-bottom:20px;}table{width:100%;border-collapse:collapse;margin-top:8px;}th{background:#f1f5f9;color:#64748b;font-size:10px;text-transform:uppercase;letter-spacing:.6px;padding:9px;text-align:left;border-bottom:2px solid #e2e8f0;}td{padding:8px 9px;border-bottom:1px solid #f1f5f9;color:#374151;}tr:nth-child(even)td{background:#fafafa;}footer{margin-top:24px;color:#94a3b8;font-size:10px;border-top:1px solid #e2e8f0;padding-top:12px;}</style></head><body><h1>CMS Pro — Computer Management System</h1><p class="meta">Report: ${type.replace(/_/g,' ').toUpperCase()} · Generated: ${new Date().toLocaleString()} · Total records: ${data.length}</p>${tableHtml}<footer>CMS Pro © 2025 — Confidential Institution Report</footer></body></html>`;
+  const w=window.open('','_blank','width=900,height=700');
+  if(w){w.document.write(html);w.document.close();w.focus();setTimeout(()=>w.print(),400);}
+  else toast('Pop-up blocked. Allow pop-ups to export PDF.','error');
+  toast('PDF ready for printing!');
+}
+
+/* ═══════════════════════════════════════════════════════════
+   MODAL ENGINE
+═══════════════════════════════════════════════════════════ */
+function openModal(title, size, bodyHTML, footerHTML) {
+  const root=$('modal-root');
+  root.innerHTML=`
+    <div class="modal-overlay" onclick="overlayClose(event)">
+      <div class="modal ${size}" id="modal-box">
+        <div class="modal-header">
+          <span class="modal-title">${esc(title)}</span>
+          <button class="modal-close" onclick="closeModal()"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+        </div>
+        <div class="modal-body">${bodyHTML}</div>
+        <div class="modal-footer">${footerHTML||''}</div>
+      </div>
+    </div>`;
+}
+
+function overlayClose(e) { if(e.target===e.currentTarget) closeModal(); }
+function closeModal() { $('modal-root').innerHTML=''; }
+
+/* ═══════════════════════════════════════════════════════════
+   CONFIRM DELETE
+═══════════════════════════════════════════════════════════ */
+function confirmDelete(entity, id) {
+  const labels={computer:'computer',user:'user account',maintenance:'maintenance record'};
+  openModal('Confirm Delete','sm',`
+    <div style="text-align:center;padding:8px 0;">
+      <div class="confirm-icon"><svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2"/></svg></div>
+      <p style="font-weight:700;color:var(--text);font-size:15px;margin-bottom:8px;">Delete ${labels[entity]||entity}?</p>
+      <p style="color:var(--text3);font-size:13px;">This action cannot be undone.</p>
+    </div>`,
+    `<button class="btn btn-secondary" onclick="closeModal()">Cancel</button><button class="btn btn-danger" onclick="doDelete('${entity}','${id}')"><svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/></svg> Delete</button>`
+  );
+}
+
+function doDelete(entity, id) {
+  if(entity==='computer'){
+    const pc=DB.computers.find(x=>x.id===id);
+    DB.computers=DB.computers.filter(x=>x.id!==id);
+    addLog('DELETE_COMPUTER',`Deleted ${pc?.computerId}`);
+    toast('Computer removed.','info');
+    closeModal(); renderComputers($('content'));
+  } else if(entity==='user'){
+    const u=DB.users.find(x=>x.id===id);
+    DB.users=DB.users.filter(x=>x.id!==id);
+    addLog('DELETE_USER',`Deleted @${u?.username}`);
+    toast('User removed.','info');
+    closeModal(); renderUsers($('content'));
+  } else if(entity==='maintenance'){
+    DB.maintenance=DB.maintenance.filter(x=>x.id!==id);
+    addLog('DELETE_MAINTENANCE','Deleted maintenance record');
+    toast('Record removed.','info');
+    closeModal(); renderMaintenance($('content'));
+  }
+  saveData();
+}
+</script>
+</body>
+</html>
